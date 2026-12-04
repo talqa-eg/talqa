@@ -40,6 +40,7 @@ if (existsSync(OUT)) {
 
 const now = new Date().toISOString();
 const out = {
+  fetched_at: now,
   refreshed_at: now,
   values: { ...(prev.values || {}) },
   errors: {},
@@ -57,7 +58,9 @@ if (ozUsd && ozUsd > 500 && ozUsd < 50000) {
   out.values.gold_usd_oz = {
     value: ozUsd,
     source: 'https://api.gold-api.com/price/XAU',
-    at: now,
+    at: gold.json.updatedAt || now,
+    at_kind: 'source',
+    fetched_at: now,
   };
 } else {
   out.errors.gold_usd_oz = gold.error || 'value failed the sanity check';
@@ -70,13 +73,21 @@ if (egp && egp > 10 && egp < 200) {
   out.values.usd_egp = {
     value: egp,
     source: 'https://open.er-api.com/v6/latest/USD',
-    at: fx.json.updated_at_utc || now,
+    at: fx.json.time_last_update_unix
+      ? new Date(fx.json.time_last_update_unix * 1000).toISOString()
+      : fx.json.updated_at_utc || now,
+    at_kind: 'source',
+    fetched_at: now,
   };
   if (fx.json && fx.json.rates && typeof fx.json.rates === 'object') {
     out.values.fx_rates = {
       value: fx.json.rates,
       source: 'https://open.er-api.com/v6/latest/USD',
-      at: fx.json.updated_at_utc || now,
+      at: fx.json.time_last_update_unix
+        ? new Date(fx.json.time_last_update_unix * 1000).toISOString()
+        : fx.json.updated_at_utc || now,
+      at_kind: 'source',
+      fetched_at: now,
     };
   }
 } else {
@@ -95,7 +106,10 @@ if (g && u && g.value && u.value) {
     k18: Math.round((k24 * 18) / 24),
     k14: Math.round((k24 * 14) / 24),
     gold_pound_21: Math.round(((k24 * 21) / 24) * 8),
-    at: now,
+    at: g.at,
+    at_kind: 'source',
+    fetched_at: now,
+    computed_from: { gold_at: g.at, fx_at: u.at },
   };
 }
 
