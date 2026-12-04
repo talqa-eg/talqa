@@ -1,0 +1,37 @@
+name: refresh-data
+
+# Hourly refresh of public market data (global gold ounce, USD/EGP rate).
+# Commits only values that were parsed and sanity-checked; see scripts/refresh.mjs.
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-data
+  cancel-in-progress: true
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Fetch public data
+        run: node scripts/refresh.mjs
+      - name: Commit data.json when it changed
+        run: |
+          git config user.name "talqa-bot"
+          git config user.email "talqa-bot@users.noreply.github.com"
+          git add data.json
+          if git diff --quiet --cached; then
+            echo "no change"
+            exit 0
+          fi
+          git commit -m "data: hourly refresh"
+          git push
